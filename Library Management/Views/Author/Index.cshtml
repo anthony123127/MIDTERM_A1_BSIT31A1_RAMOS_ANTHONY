@@ -1,0 +1,240 @@
+@model IEnumerable<AuthorListViewModel>
+
+@{
+    ViewData["Title"] = "Authors";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Authors Library</h5>
+                    <div>
+                        <a href="#" class="btn btn-success btn-sm" data-bs-toggle="modal" data-bs-target="#addAuthorModal" onclick="loadAddAuthorModal()">
+                            <i class="fas fa-plus"></i> Add New Author
+                        </a>
+                        <a href="@Url.Action("Archive", "Author")" class="btn btn-secondary btn-sm">
+                            <i class="fas fa-archive"></i> View Archive
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    @if (Model.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Profile</th>
+                                        <th>Name</th>
+                                        <th>Biography</th>
+                                        <th>Birth Date</th>
+                                        <th>Books</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var author in Model)
+                                    {
+                                        <tr>
+                                            <td>
+                                                @if (!string.IsNullOrEmpty(author.ProfileImageUrl))
+                                                {
+                                                    <img src="@author.ProfileImageUrl" alt="@author.Name" class="img-thumbnail" style="width: 50px; height: 50px; object-fit: cover;">
+                                                }
+                                                else
+                                                {
+                                                    <div class="bg-secondary text-white rounded d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                                        <i class="fas fa-user"></i>
+                                                    </div>
+                                                }
+                                            </td>
+                                            <td>
+                                                <strong>@author.Name</strong>
+                                            </td>
+                                            <td>
+                                                @if (!string.IsNullOrEmpty(author.Biography))
+                                                {
+                                                    @if (author.Biography.Length > 100)
+                                                    {
+                                                        @(author.Biography.Substring(0, 100) + "...")
+                                                    }
+                                                    else
+                                                    {
+                                                        @author.Biography
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    <em class="text-muted">No biography available</em>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (author.BirthDate.HasValue)
+                                                {
+                                                    @author.BirthDate.Value.ToString("MMM dd, yyyy")
+                                                }
+                                                else
+                                                {
+                                                    <em class="text-muted">Not specified</em>
+                                                }
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-primary">@author.TotalBooks books</span>
+                                            </td>
+                                            <td>
+                                                <div class="btn-group" role="group">
+                                                    <a href="@Url.Action("Details", new { id = author.AuthorId })" 
+                                                       class="btn btn-info btn-sm" title="View Details">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                    <button class="btn btn-warning btn-sm" 
+                                                            onclick="loadEditAuthorModal('@author.AuthorId')" 
+                                                            data-bs-toggle="modal" 
+                                                            data-bs-target="#editAuthorModal" 
+                                                            title="Edit Author">
+                                                        <i class="fas fa-edit"></i>
+                                                    </button>
+                                                    <button class="btn btn-secondary btn-sm"
+                                                            onclick="archiveAuthor('@author.AuthorId')"
+                                                            title="Archive Author">
+                                                        <i class="fas fa-archive"></i>
+                                                    </button>
+                                                    <button class="btn btn-danger btn-sm" 
+                                                            onclick="loadDeleteAuthorModal('@author.AuthorId')" 
+                                                            data-bs-toggle="modal" 
+                                                            data-bs-target="#deleteAuthorModal" 
+                                                            title="Delete Author">
+                                                        <i class="fas fa-trash"></i>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="fas fa-users fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No Authors Found</h5>
+                            <p class="text-muted">Start by adding your first author to the library.</p>
+                            <button class="btn btn-success" data-bs-toggle="modal" data-bs-target="#addAuthorModal" onclick="loadAddAuthorModal()">
+                                <i class="fas fa-plus"></i> Add First Author
+                            </button>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Author Modal -->
+<div class="modal fade" id="addAuthorModal" tabindex="-1" aria-labelledby="addAuthorModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div id="addAuthorModalContent">
+                <!-- Content loaded via AJAX -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Author Modal -->
+<div class="modal fade" id="editAuthorModal" tabindex="-1" aria-labelledby="editAuthorModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div id="editAuthorModalContent">
+                <!-- Content loaded via AJAX -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Author Modal -->
+<div class="modal fade" id="deleteAuthorModal" tabindex="-1" aria-labelledby="deleteAuthorModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div id="deleteAuthorModalContent">
+                <!-- Content loaded via AJAX -->
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function loadAddAuthorModal() {
+            $.get('@Url.Action("AddModal", "Author")', function (data) {
+                $('#addAuthorModalContent').html(data);
+            });
+        }
+
+        function loadEditAuthorModal(authorId) {
+            $.get('@Url.Action("EditModal", "Author")/' + authorId, function (data) {
+                $('#editAuthorModalContent').html(data);
+            });
+        }
+
+        function loadDeleteAuthorModal(authorId) {
+            $.get('@Url.Action("DeleteModal", "Author")/' + authorId, function (data) {
+                $('#deleteAuthorModalContent').html(data);
+            });
+        }
+
+        function archiveAuthor(authorId) {
+            if (confirm('Are you sure you want to archive this author? This will also archive all their books.')) {
+                $.post('@Url.Action("Archive", "Author")/' + authorId)
+                    .done(function () {
+                        location.reload();
+                    })
+                    .fail(function (xhr) {
+                        alert('Error archiving author: ' + (xhr.responseJSON?.message || 'Unknown error'));
+                    });
+            }
+        }
+
+        // Handle form submissions
+        $(document).on('submit', '#addAuthorForm', function (e) {
+            e.preventDefault();
+            $.post($(this).attr('action'), $(this).serialize())
+                .done(function () {
+                    $('#addAuthorModal').modal('hide');
+                    location.reload();
+                })
+                .fail(function (xhr) {
+                    // Handle validation errors
+                    console.log(xhr.responseText);
+                });
+        });
+
+        $(document).on('submit', '#editAuthorForm', function (e) {
+            e.preventDefault();
+            $.post($(this).attr('action'), $(this).serialize())
+                .done(function () {
+                    $('#editAuthorModal').modal('hide');
+                    location.reload();
+                })
+                .fail(function (xhr) {
+                    // Handle validation errors
+                    console.log(xhr.responseText);
+                });
+        });
+
+        $(document).on('submit', '#deleteAuthorForm', function (e) {
+            e.preventDefault();
+            $.post($(this).attr('action'))
+                .done(function () {
+                    $('#deleteAuthorModal').modal('hide');
+                    location.reload();
+                })
+                .fail(function (xhr) {
+                    alert('Error: ' + (xhr.responseJSON?.message || 'Could not delete author'));
+                });
+        });
+    </script>
+}

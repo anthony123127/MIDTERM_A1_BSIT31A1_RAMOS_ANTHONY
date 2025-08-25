@@ -1,0 +1,141 @@
+@model IEnumerable<AuthorListViewModel>
+
+@{
+    ViewData["Title"] = "Archived Authors";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-archive"></i> Archived Authors
+                    </h5>
+                    <div>
+                        <a href="@Url.Action("Index")" class="btn btn-primary btn-sm">
+                            <i class="fas fa-users"></i> Active Authors
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    @if (Model.Any())
+                    {
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>Archived Authors:</strong> These authors and their books are not displayed in the main library but are preserved for historical purposes.
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover">
+                                <thead class="table-warning">
+                                    <tr>
+                                        <th>Profile</th>
+                                        <th>Name</th>
+                                        <th>Biography</th>
+                                        <th>Birth Date</th>
+                                        <th>Books</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var author in Model)
+                                    {
+                                        <tr class="text-muted">
+                                            <td>
+                                                @if (!string.IsNullOrEmpty(author.ProfileImageUrl))
+                                                {
+                                                    <img src="@author.ProfileImageUrl" alt="@author.Name" class="img-thumbnail opacity-75" style="width: 50px; height: 50px; object-fit: cover;">
+                                                }
+                                                else
+                                                {
+                                                    <div class="bg-secondary text-white rounded d-flex align-items-center justify-content-center opacity-75" style="width: 50px; height: 50px;">
+                                                        <i class="fas fa-user"></i>
+                                                    </div>
+                                                }
+                                            </td>
+                                            <td>
+                                                <strong>@author.Name</strong>
+                                                <br><small class="badge bg-warning">ARCHIVED</small>
+                                            </td>
+                                            <td>
+                                                @if (!string.IsNullOrEmpty(author.Biography))
+                                                {
+                                                    @if (author.Biography.Length > 100)
+                                                    {
+                                                        @(author.Biography.Substring(0, 100) + "...")
+                                                    }
+                                                    else
+                                                    {
+                                                        @author.Biography
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    <em class="text-muted">No biography available</em>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (author.BirthDate.HasValue)
+                                                {
+                                                    @author.BirthDate.Value.ToString("MMM dd, yyyy")
+                                                }
+                                                else
+                                                {
+                                                    <em class="text-muted">Not specified</em>
+                                                }
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-secondary">@author.TotalBooks books</span>
+                                            </td>
+                                            <td>
+                                                <div class="btn-group" role="group">
+                                                    <a href="@Url.Action("Details", new { id = author.AuthorId })" 
+                                                       class="btn btn-info btn-sm" title="View Details">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                    <button class="btn btn-success btn-sm"
+                                                            onclick="restoreAuthor('@author.AuthorId')"
+                                                            title="Restore Author">
+                                                        <i class="fas fa-undo"></i> Restore
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="fas fa-archive fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No Archived Authors</h5>
+                            <p class="text-muted">No authors have been archived yet.</p>
+                            <a href="@Url.Action("Index")" class="btn btn-primary">
+                                <i class="fas fa-users"></i> View Active Authors
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function restoreAuthor(authorId) {
+            if (confirm('Are you sure you want to restore this author? This will also restore all their books and make them active again.')) {
+                $.post('@Url.Action("Restore", "Author")/' + authorId)
+                    .done(function () {
+                        location.reload();
+                    })
+                    .fail(function (xhr) {
+                        alert('Error restoring author: ' + (xhr.responseJSON?.message || 'Unknown error'));
+                    });
+            }
+        }
+    </script>
+}

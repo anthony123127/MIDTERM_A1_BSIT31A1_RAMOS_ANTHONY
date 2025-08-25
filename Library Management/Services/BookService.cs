@@ -258,24 +258,6 @@ public class BookService
 
 
 
-    public IEnumerable<BookListViewModel> GetBooks()
-    {
-        return _books.Select(b => new BookListViewModel
-        {
-            BookId = b.Id,
-            Title = b.Title,
-            ISBN = b.ISBN,
-            Description = b.Description,
-            Genre = b.Genre,
-            
-            PublishedDate = b.PublishedDate,
-            CoverImageUrl = _bookCopies.FirstOrDefault(bi => bi.Book.Id == b.Id)?.CoverImageUrl,
-            AuthorName = _authors.FirstOrDefault(a => a.Books.Any(bk => bk.Id == b.Id))?.Name,
-            AuthorProfileImageUrl = _authors.FirstOrDefault(a => a.Books.Any(bk => bk.Id == b.Id))?.ProfileImageUrl,
-            TotalCopies = _bookCopies.Count(bi => bi.Book.Id == b.Id),
-            AvailableCopies = _bookCopies.Count(bi => bi.Book.Id == b.Id && bi.PulloutDate == null)
-        });
-    }
 
     public EditBookViewModel GetBookById(Guid id)
     {
@@ -426,6 +408,87 @@ public class BookService
         };
 
         _bookCopies.Add(newCopy);
+    }
+
+    public IEnumerable<BookCopy> GetBookCopiesByBookId(Guid bookId)
+    {
+        return _bookCopies.Where(bc => bc.Book.Id == bookId);
+    }
+
+    public BookCopy? GetBookCopyById(Guid bookCopyId)
+    {
+        return _bookCopies.FirstOrDefault(bc => bc.Id == bookCopyId);
+    }
+
+    public void PulloutBookCopy(Guid bookCopyId, string reason)
+    {
+        var bookCopy = _bookCopies.FirstOrDefault(bc => bc.Id == bookCopyId);
+        if (bookCopy == null)
+            throw new KeyNotFoundException("Book copy not found.");
+
+        if (bookCopy.PulloutDate.HasValue)
+            throw new InvalidOperationException("Book copy is already pulled out.");
+
+        bookCopy.PulloutDate = DateTime.Now;
+        bookCopy.PulloutReason = reason;
+    }
+
+    public void RestoreBookCopy(Guid bookCopyId)
+    {
+        var bookCopy = _bookCopies.FirstOrDefault(bc => bc.Id == bookCopyId);
+        if (bookCopy == null)
+            throw new KeyNotFoundException("Book copy not found.");
+
+        bookCopy.PulloutDate = null;
+        bookCopy.PulloutReason = null;
+    }
+
+    // Archive functionality for books
+    public void ArchiveBook(Guid id)
+    {
+        var book = _books.FirstOrDefault(b => b.Id == id);
+        if (book == null)
+            throw new KeyNotFoundException("Book not found.");
+
+        book.IsArchived = true;
+    }
+
+    public void RestoreBook(Guid id)
+    {
+        var book = _books.FirstOrDefault(b => b.Id == id);
+        if (book == null)
+            throw new KeyNotFoundException("Book not found.");
+
+        book.IsArchived = false;
+    }
+
+    // Update GetBooks to exclude archived books by default
+    public IEnumerable<BookListViewModel> GetBooks(bool includeArchived = false)
+    {
+        var booksQuery = _books.AsQueryable();
+        
+        if (!includeArchived)
+        {
+            booksQuery = booksQuery.Where(b => !b.IsArchived);
+        }
+
+        var booksList = booksQuery.ToList();
+        
+        return booksList.Select(b => new BookListViewModel
+        {
+            BookId = b.Id,
+            Title = b.Title,
+            ISBN = b.ISBN,
+            Description = b.Description,
+            Genre = b.Genre,
+            PublishedDate = b.PublishedDate,
+            IsArchived = b.IsArchived,
+            CoverImageUrl = _bookCopies.FirstOrDefault(bi => bi.Book != null && bi.Book.Id == b.Id)?.CoverImageUrl,
+            AuthorName = _authors.FirstOrDefault(a => a.Books.Any(bk => bk.Id == b.Id))?.Name,
+            AuthorProfileImageUrl = _authors.FirstOrDefault(a => a.Books.Any(bk => bk.Id == b.Id))?.ProfileImageUrl,
+            TotalCopies = _bookCopies.Count(bi => bi.Book != null && bi.Book.Id == b.Id),
+            AvailableCopies = _bookCopies.Count(bi => bi.Book != null && bi.Book.Id == b.Id && bi.PulloutDate == null)
+        });
     }
 
 

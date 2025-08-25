@@ -1,0 +1,73 @@
+@model AddAuthorViewModel
+
+<div class="modal-header">
+    <h5 class="modal-title" id="addAuthorModalLabel">Add New Author</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+
+<form id="addAuthorForm" method="post" action="@Url.Action("Add", "Author")">
+    <div class="modal-body">
+        <div class="row">
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label"></label>
+                    <input asp-for="Name" class="form-control" placeholder="Enter author's full name" />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="mb-3">
+                    <label asp-for="BirthDate" class="form-label"></label>
+                    <input asp-for="BirthDate" type="date" class="form-control" />
+                    <span asp-validation-for="BirthDate" class="text-danger"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="ProfileImageUrl" class="form-label"></label>
+            <input asp-for="ProfileImageUrl" class="form-control" placeholder="Enter URL for author's profile image" />
+            <span asp-validation-for="ProfileImageUrl" class="text-danger"></span>
+            <div class="form-text">Optional: Provide a URL to the author's profile picture</div>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="Biography" class="form-label"></label>
+            <textarea asp-for="Biography" class="form-control" rows="4" placeholder="Enter author's biography..."></textarea>
+            <span asp-validation-for="Biography" class="text-danger"></span>
+            <div class="form-text">Optional: Brief biography or description of the author</div>
+        </div>
+    </div>
+
+    <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-success">
+            <i class="fas fa-plus"></i> Add Author
+        </button>
+    </div>
+</form>
+
+<script>
+    // Initialize form validation
+    $(document).ready(function() {
+        $('#addAuthorForm').validate({
+            rules: {
+                Name: {
+                    required: true,
+                    minlength: 2
+                }
+            },
+            messages: {
+                Name: {
+                    required: "Please enter the author's name",
+                    minlength: "Author name must be at least 2 characters"
+                }
+            },
+            errorElement: 'div',
+            errorPlacement: function(error, element) {
+                error.addClass('text-danger');
+                error.insertAfter(element);
+            }
+        });
+    });
+</script>

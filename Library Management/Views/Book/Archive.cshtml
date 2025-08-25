@@ -1,0 +1,128 @@
+@model IEnumerable<BookListViewModel>
+
+@{
+    ViewData["Title"] = "Archived Books";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-archive"></i> Archived Books
+                    </h5>
+                    <div>
+                        <a href="@Url.Action("Index")" class="btn btn-primary btn-sm">
+                            <i class="fas fa-book"></i> Active Books
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    @if (Model.Any())
+                    {
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>Archived Books:</strong> These books are not displayed in the main library catalog but are preserved for historical purposes.
+                        </div>
+
+                        <div class="row">
+                            @foreach (var book in Model)
+                            {
+                                <div class="col-md-6 col-lg-4 col-xl-3 mb-4">
+                                    <div class="card h-100 border-warning">
+                                        <div class="card-header bg-warning text-dark">
+                                            <small class="fw-bold">
+                                                <i class="fas fa-archive"></i> ARCHIVED
+                                            </small>
+                                        </div>
+                                        
+                                        <div class="row g-0 h-100">
+                                            <div class="col-5">
+                                                @if (!string.IsNullOrEmpty(book.CoverImageUrl))
+                                                {
+                                                    <img src="@book.CoverImageUrl" alt="@book.Title" class="card-img opacity-75 h-100" style="object-fit: cover;">
+                                                }
+                                                else
+                                                {
+                                                    <div class="bg-light d-flex align-items-center justify-content-center h-100">
+                                                        <i class="fas fa-book text-muted fa-2x opacity-75"></i>
+                                                    </div>
+                                                }
+                                            </div>
+                                            
+                                            <div class="col-7">
+                                                <div class="card-body d-flex flex-column h-100 p-3">
+                                                    <h6 class="card-title text-muted">@book.Title</h6>
+                                                    <p class="card-text small text-muted mb-1">
+                                                        <strong>Author:</strong> @book.AuthorName<br>
+                                                        <strong>ISBN:</strong> @book.ISBN<br>
+                                                        <strong>Genre:</strong> @book.Genre
+                                                    </p>
+                                                    
+                                                    @if (book.PublishedDate.HasValue)
+                                                    {
+                                                        <p class="card-text small text-muted mb-1">
+                                                            <strong>Published:</strong> @book.PublishedDate.Value.ToString("yyyy")
+                                                        </p>
+                                                    }
+                                                    
+                                                    <div class="mt-auto">
+                                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                                            <small class="text-muted">
+                                                                @book.TotalCopies copies
+                                                            </small>
+                                                        </div>
+                                                        
+                                                        <div class="btn-group w-100" role="group">
+                                                            <a href="@Url.Action("Details", new { id = book.BookId })" 
+                                                               class="btn btn-info btn-sm">
+                                                                <i class="fas fa-eye"></i>
+                                                            </a>
+                                                            <button class="btn btn-success btn-sm"
+                                                                    onclick="restoreBook('@book.BookId')"
+                                                                    title="Restore Book">
+                                                                <i class="fas fa-undo"></i> Restore
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="fas fa-archive fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No Archived Books</h5>
+                            <p class="text-muted">No books have been archived yet.</p>
+                            <a href="@Url.Action("Index")" class="btn btn-primary">
+                                <i class="fas fa-book"></i> View Active Books
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function restoreBook(bookId) {
+            if (confirm('Are you sure you want to restore this book? It will be active and visible in the main library catalog again.')) {
+                $.post('@Url.Action("RestoreBook", "Book")/' + bookId)
+                    .done(function () {
+                        location.reload();
+                    })
+                    .fail(function (xhr) {
+                        alert('Error restoring book: ' + (xhr.responseJSON?.message || 'Unknown error'));
+                    });
+            }
+        }
+    </script>
+}

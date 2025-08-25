@@ -1,0 +1,110 @@
+@model PulloutBookCopyViewModel
+
+<div class="modal-header">
+    <h5 class="modal-title" id="pulloutBookCopyModalLabel">Pull-out Book Copy</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+
+<form id="pulloutBookCopyForm" method="post" action="@Url.Action("Pullout", "Book")">
+    <input asp-for="BookCopyId" type="hidden" />
+    
+    <div class="modal-body">
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle"></i>
+            <strong>Information:</strong> This book copy will be marked as unavailable for circulation.
+        </div>
+
+        <div class="row mb-3">
+            <div class="col-4">
+                @if (!string.IsNullOrEmpty(Model.CoverImageUrl))
+                {
+                    <img src="@Model.CoverImageUrl" alt="@Model.BookTitle" class="img-fluid rounded" style="max-height: 120px; object-fit: cover;">
+                }
+                else
+                {
+                    <div class="bg-light rounded d-flex align-items-center justify-content-center" style="height: 120px;">
+                        <i class="fas fa-book text-muted fa-2x"></i>
+                    </div>
+                }
+            </div>
+            <div class="col-8">
+                <h6>@Model.BookTitle</h6>
+                <p class="text-muted mb-1"><strong>Condition:</strong> @Model.Condition</p>
+                <p class="text-muted"><strong>Copy ID:</strong> @Model.BookCopyId.ToString()[..8]...</p>
+            </div>
+        </div>
+
+        <div class="mb-3">
+            <label asp-for="PulloutReason" class="form-label"></label>
+            <select asp-for="PulloutReason" class="form-select" id="reasonSelect">
+                <option value="">Select a reason...</option>
+                <option value="Damaged">Damaged</option>
+                <option value="Lost">Lost</option>
+                <option value="Stolen">Stolen</option>
+                <option value="Outdated">Outdated</option>
+                <option value="Under Repair">Under Repair</option>
+                <option value="Quality Issues">Quality Issues</option>
+                <option value="Missing Pages">Missing Pages</option>
+                <option value="Water Damage">Water Damage</option>
+                <option value="Other">Other (specify below)</option>
+            </select>
+            <span asp-validation-for="PulloutReason" class="text-danger"></span>
+        </div>
+
+        <div class="mb-3" id="customReasonDiv" style="display: none;">
+            <label for="customReason" class="form-label">Specify Reason</label>
+            <input type="text" id="customReason" class="form-control" placeholder="Please specify the reason..." />
+        </div>
+
+        <div class="alert alert-warning">
+            <i class="fas fa-exclamation-triangle"></i>
+            <small><strong>Note:</strong> Once pulled out, this book copy will not be available for circulation until restored.</small>
+        </div>
+    </div>
+
+    <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-warning">
+            <i class="fas fa-exclamation-triangle"></i> Pull-out Book Copy
+        </button>
+    </div>
+</form>
+
+<script>
+    $(document).ready(function() {
+        // Handle reason selection
+        $('#reasonSelect').change(function() {
+            if ($(this).val() === 'Other') {
+                $('#customReasonDiv').show();
+                $('#customReason').prop('required', true);
+            } else {
+                $('#customReasonDiv').hide();
+                $('#customReason').prop('required', false);
+                $('#customReason').val('');
+            }
+        });
+
+        // Form validation
+        $('#pulloutBookCopyForm').on('submit', function(e) {
+            var reason = $('#reasonSelect').val();
+            var customReason = $('#customReason').val();
+            
+            if (!reason) {
+                e.preventDefault();
+                alert('Please select a reason for pulling out this book copy.');
+                return false;
+            }
+            
+            if (reason === 'Other' && !customReason.trim()) {
+                e.preventDefault();
+                alert('Please specify the reason for pulling out this book copy.');
+                return false;
+            }
+            
+            // If custom reason is provided, use it
+            if (reason === 'Other' && customReason.trim()) {
+                $('#reasonSelect').val(customReason.trim());
+            }
+        });
+    });
+</script>

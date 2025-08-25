@@ -1,0 +1,219 @@
+@model AuthorDetailsViewModel
+
+@{
+    ViewData["Title"] = $"Author - {Model.Name}";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-12">
+            <!-- Author Information Card -->
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Author Information</h5>
+                    <div>
+                        @if (Model.IsArchived)
+                        {
+                            <span class="badge bg-warning me-2">ARCHIVED</span>
+                            <button class="btn btn-success btn-sm" onclick="restoreAuthor('@Model.AuthorId')">
+                                <i class="fas fa-undo"></i> Restore
+                            </button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-warning btn-sm me-2" 
+                                    onclick="loadEditAuthorModal('@Model.AuthorId')" 
+                                    data-bs-toggle="modal" 
+                                    data-bs-target="#editAuthorModal">
+                                <i class="fas fa-edit"></i> Edit
+                            </button>
+                            <button class="btn btn-secondary btn-sm me-2"
+                                    onclick="archiveAuthor('@Model.AuthorId')">
+                                <i class="fas fa-archive"></i> Archive
+                            </button>
+                        }
+                        <a href="@Url.Action("Index")" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-arrow-left"></i> Back to Authors
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            @if (!string.IsNullOrEmpty(Model.ProfileImageUrl))
+                            {
+                                <img src="@Model.ProfileImageUrl" alt="@Model.Name" class="img-fluid rounded mb-3" style="max-height: 200px; object-fit: cover;">
+                            }
+                            else
+                            {
+                                <div class="bg-secondary text-white rounded d-flex align-items-center justify-content-center mb-3" style="height: 200px;">
+                                    <i class="fas fa-user fa-3x"></i>
+                                </div>
+                            }
+                        </div>
+                        <div class="col-md-9">
+                            <h2 class="mb-3">@Model.Name</h2>
+                            
+                            @if (Model.BirthDate.HasValue)
+                            {
+                                <p><strong>Birth Date:</strong> @Model.BirthDate.Value.ToString("MMMM dd, yyyy")</p>
+                            }
+                            
+                            @if (!string.IsNullOrEmpty(Model.Biography))
+                            {
+                                <h5>Biography</h5>
+                                <p class="text-justify">@Model.Biography</p>
+                            }
+                            else
+                            {
+                                <p class="text-muted"><em>No biography available</em></p>
+                            }
+                            
+                            <div class="mt-3">
+                                <span class="badge bg-primary fs-6">@Model.Books.Count books in library</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Books by Author Card -->
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Books by @Model.Name</h5>
+                </div>
+                <div class="card-body">
+                    @if (Model.Books.Any())
+                    {
+                        <div class="row">
+                            @foreach (var book in Model.Books)
+                            {
+                                <div class="col-md-6 col-lg-4 mb-4">
+                                    <div class="card h-100">
+                                        <div class="row g-0 h-100">
+                                            <div class="col-4">
+                                                @if (!string.IsNullOrEmpty(book.CoverImageUrl))
+                                                {
+                                                    <img src="@book.CoverImageUrl" alt="@book.Title" class="img-fluid h-100" style="object-fit: cover;">
+                                                }
+                                                else
+                                                {
+                                                    <div class="bg-light d-flex align-items-center justify-content-center h-100">
+                                                        <i class="fas fa-book text-muted fa-2x"></i>
+                                                    </div>
+                                                }
+                                            </div>
+                                            <div class="col-8">
+                                                <div class="card-body d-flex flex-column h-100">
+                                                    <h6 class="card-title">@book.Title</h6>
+                                                    <p class="card-text small text-muted mb-1">
+                                                        <strong>ISBN:</strong> @book.ISBN<br>
+                                                        <strong>Genre:</strong> @book.Genre<br>
+                                                        @if (book.PublishedDate.HasValue)
+                                                        {
+                                                            <strong>Published:</strong> @book.PublishedDate.Value.ToString("yyyy")
+                                                        }
+                                                    </p>
+                                                    @if (!string.IsNullOrEmpty(book.Description) && book.Description.Length > 60)
+                                                    {
+                                                        <p class="card-text small">@(book.Description.Substring(0, 60))...</p>
+                                                    }
+                                                    else if (!string.IsNullOrEmpty(book.Description))
+                                                    {
+                                                        <p class="card-text small">@book.Description</p>
+                                                    }
+                                                    
+                                                    <div class="mt-auto">
+                                                        <div class="d-flex justify-content-between align-items-center mb-2">
+                                                            <small class="text-muted">
+                                                                @book.AvailableCopies / @book.TotalCopies available
+                                                            </small>
+                                                        </div>
+                                                        <a href="@Url.Action("Details", "Book", new { id = book.BookId })" 
+                                                           class="btn btn-primary btn-sm">
+                                                            View Details
+                                                        </a>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="fas fa-book-open fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No Books Found</h5>
+                            <p class="text-muted">This author doesn't have any books in the library yet.</p>
+                            <a href="@Url.Action("Index", "Book")" class="btn btn-primary">
+                                <i class="fas fa-plus"></i> Add a Book
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Author Modal -->
+<div class="modal fade" id="editAuthorModal" tabindex="-1" aria-labelledby="editAuthorModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div id="editAuthorModalContent">
+                <!-- Content loaded via AJAX -->
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function loadEditAuthorModal(authorId) {
+            $.get('@Url.Action("EditModal", "Author")/' + authorId, function (data) {
+                $('#editAuthorModalContent').html(data);
+            });
+        }
+
+        function archiveAuthor(authorId) {
+            if (confirm('Are you sure you want to archive this author? This will also archive all their books.')) {
+                $.post('@Url.Action("Archive", "Author")/' + authorId)
+                    .done(function () {
+                        location.reload();
+                    })
+                    .fail(function (xhr) {
+                        alert('Error archiving author: ' + (xhr.responseJSON?.message || 'Unknown error'));
+                    });
+            }
+        }
+
+        function restoreAuthor(authorId) {
+            if (confirm('Are you sure you want to restore this author? This will also restore all their books.')) {
+                $.post('@Url.Action("Restore", "Author")/' + authorId)
+                    .done(function () {
+                        location.reload();
+                    })
+                    .fail(function (xhr) {
+                        alert('Error restoring author: ' + (xhr.responseJSON?.message || 'Unknown error'));
+                    });
+            }
+        }
+
+        // Handle edit form submission
+        $(document).on('submit', '#editAuthorForm', function (e) {
+            e.preventDefault();
+            $.post($(this).attr('action'), $(this).serialize())
+                .done(function () {
+                    $('#editAuthorModal').modal('hide');
+                    location.reload();
+                })
+                .fail(function (xhr) {
+                    // Handle validation errors
+                    console.log(xhr.responseText);
+                });
+        });
+    </script>
+}

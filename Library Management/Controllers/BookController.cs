@@ -72,14 +72,6 @@ namespace Library_Management.Controllers
             return Ok(); 
         }
 
-        public IActionResult Details(Guid id)
-        {
-            var book = BookService.Instance.GetBooks().FirstOrDefault(b => b.BookId == id);
-            if (book == null)
-                return NotFound();
-
-            return View(book);
-        }
         private readonly BookService _bookService = BookService.Instance;
         
         [HttpGet]
@@ -103,6 +95,110 @@ namespace Library_Management.Controllers
 
             _bookService.AddBookCopy(vm);
             return RedirectToAction("Details", new { id = vm.BookId }); // Redirect to book details
+        }
+
+        public IActionResult PulloutModal(Guid bookCopyId)
+        {
+            var bookCopy = _bookService.GetBookCopyById(bookCopyId);
+            if (bookCopy == null)
+                return NotFound();
+
+            var vm = new PulloutBookCopyViewModel
+            {
+                BookCopyId = bookCopyId,
+                BookTitle = bookCopy.Book?.Title,
+                CoverImageUrl = bookCopy.CoverImageUrl,
+                Condition = bookCopy.Condition
+            };
+
+            return PartialView("_PulloutBookCopyPartial", vm);
+        }
+
+        [HttpPost]
+        public IActionResult Pullout(PulloutBookCopyViewModel vm)
+        {
+            if (!ModelState.IsValid)
+            {
+                return BadRequest(ModelState);
+            }
+
+            try
+            {
+                _bookService.PulloutBookCopy(vm.BookCopyId, vm.PulloutReason!);
+                return Ok();
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
+        [HttpPost]
+        public IActionResult RestoreBookCopy(Guid bookCopyId)
+        {
+            try
+            {
+                _bookService.RestoreBookCopy(bookCopyId);
+                return Ok();
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        public IActionResult Archive(Guid id)
+        {
+            try
+            {
+                _bookService.ArchiveBook(id);
+                return Ok();
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
+        }
+
+        [HttpPost]
+        public IActionResult RestoreBook(Guid id)
+        {
+            try
+            {
+                _bookService.RestoreBook(id);
+                return Ok();
+            }
+            catch (KeyNotFoundException)
+            {
+                return NotFound();
+            }
+        }
+
+        // Archive view - shows archived books
+        public IActionResult Archive()
+        {
+            var archivedBooks = _bookService.GetBooks(includeArchived: true)
+                .Where(b => b.IsArchived);
+            return View("Archive", archivedBooks);
+        }
+
+        // Details action to include book copies
+        public IActionResult Details(Guid id)
+        {
+            var book = _bookService.GetBooks().FirstOrDefault(b => b.BookId == id);
+            if (book == null)
+                return NotFound();
+
+            // Get book copies for this book
+            var bookCopies = _bookService.GetBookCopiesByBookId(id);
+            ViewBag.BookCopies = bookCopies;
+
+            return View(book);
         }
 
     }

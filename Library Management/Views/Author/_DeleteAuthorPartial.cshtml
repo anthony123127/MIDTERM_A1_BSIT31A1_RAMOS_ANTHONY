@@ -1,0 +1,90 @@
+@model AuthorDetailsViewModel
+
+<div class="modal-header">
+    <h5 class="modal-title" id="deleteAuthorModalLabel">Delete Author</h5>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+</div>
+
+<form id="deleteAuthorForm" method="post" action="@Url.Action("Delete", "Author", new { id = Model.AuthorId })">
+    <div class="modal-body">
+        <div class="alert alert-warning">
+            <i class="fas fa-exclamation-triangle"></i>
+            <strong>Warning:</strong> This action cannot be undone!
+        </div>
+
+        <div class="text-center mb-4">
+            @if (!string.IsNullOrEmpty(Model.ProfileImageUrl))
+            {
+                <img src="@Model.ProfileImageUrl" alt="@Model.Name" class="img-thumbnail mb-3" style="width: 100px; height: 100px; object-fit: cover;">
+            }
+            else
+            {
+                <div class="bg-secondary text-white rounded d-flex align-items-center justify-content-center mx-auto mb-3" style="width: 100px; height: 100px;">
+                    <i class="fas fa-user fa-2x"></i>
+                </div>
+            }
+            <h4>@Model.Name</h4>
+        </div>
+
+        @if (Model.Books.Any())
+        {
+            <div class="alert alert-danger">
+                <i class="fas fa-exclamation-circle"></i>
+                <strong>Cannot Delete:</strong> This author has @Model.Books.Count book(s) in the library. 
+                You must archive the author instead of deleting to preserve book relationships.
+            </div>
+            
+            <p>Books by this author:</p>
+            <ul class="list-group">
+                @foreach (var book in Model.Books.Take(5))
+                {
+                    <li class="list-group-item">
+                        <small><strong>@book.Title</strong> (@book.Genre)</small>
+                    </li>
+                }
+                @if (Model.Books.Count > 5)
+                {
+                    <li class="list-group-item">
+                        <small class="text-muted">... and @(Model.Books.Count - 5) more</small>
+                    </li>
+                }
+            </ul>
+        }
+        else
+        {
+            <p>Are you sure you want to permanently delete the author <strong>@Model.Name</strong>?</p>
+            <p class="text-muted">This author has no books in the library, so it's safe to delete.</p>
+        }
+    </div>
+
+    <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        @if (Model.Books.Any())
+        {
+            <button type="button" class="btn btn-warning" onclick="archiveAuthorFromDelete('@Model.AuthorId')">
+                <i class="fas fa-archive"></i> Archive Instead
+            </button>
+        }
+        else
+        {
+            <button type="submit" class="btn btn-danger">
+                <i class="fas fa-trash"></i> Delete Permanently
+            </button>
+        }
+    </div>
+</form>
+
+<script>
+    function archiveAuthorFromDelete(authorId) {
+        $('#deleteAuthorModal').modal('hide');
+        if (confirm('Are you sure you want to archive this author? This will also archive all their books.')) {
+            $.post('@Url.Action("Archive", "Author")/' + authorId)
+                .done(function () {
+                    location.reload();
+                })
+                .fail(function (xhr) {
+                    alert('Error archiving author: ' + (xhr.responseJSON?.message || 'Unknown error'));
+                });
+        }
+    }
+</script>
